@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number API Checker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-6">
+    <!-- Header -->
+    <div class="text-center space-y-1">
+      <h1 class="text-2xl font-bold text-white tracking-tight">API Number Lookup</h1>
+      <p class="text-sm text-slate-400">নিচে মোবাইল নাম্বার দিয়ে সাবমিট করুন</p>
+    </div>
+
+    <!-- Form -->
+    <form id="apiForm" class="space-y-4">
+      <div>
+        <label for="phoneNumber" class="block text-sm font-medium text-slate-300 mb-1.5">
+          Phone Number
+        </label>
+        <input
+          type="text"
+          id="phoneNumber"
+          placeholder="018XXXXXXXX"
+          required
+          class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
+        />
+      </div>
+
+      <button
+        type="submit"
+        id="submitBtn"
+        class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold rounded-xl shadow-lg shadow-emerald-900/30 transition flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <span id="btnText">Submit Request</span>
+        <svg id="spinner" class="hidden animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+      </button>
+    </form>
+
+    <!-- Result Area -->
+    <div id="resultBox" class="hidden space-y-2 pt-2 border-t border-slate-800">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">API Response</span>
+        <div class="flex items-center gap-2">
+          <span id="statusBadge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            Success
+          </span>
+          <button
+            id="copyBtn"
+            type="button"
+            class="text-xs text-slate-400 hover:text-white bg-slate-800 px-2.5 py-1 rounded-md transition"
+          >
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <pre
+        id="responseOutput"
+        class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 font-mono overflow-x-auto max-h-72 whitespace-pre-wrap break-words"
+      ></pre>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('apiForm');
+    const phoneInput = document.getElementById('phoneNumber');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnText = document.getElementById('btnText');
+    const spinner = document.getElementById('spinner');
+    const resultBox = document.getElementById('resultBox');
+    const responseOutput = document.getElementById('responseOutput');
+    const statusBadge = document.getElementById('statusBadge');
+    const copyBtn = document.getElementById('copyBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const number = phoneInput.value.trim();
+      if (!number) return;
+
+      // Loading State
+      submitBtn.disabled = true;
+      btnText.textContent = 'Processing...';
+      spinner.classList.remove('hidden');
+      resultBox.classList.add('hidden');
+
+      try {
+        // প্রথমে Vercel Serverless Proxy দিয়ে কল করবে (CORS এড়ানোর জন্য)
+        let response = await fetch(`/api/proxy?number=${encodeURIComponent(number)}`);
+
+        // যদি লোকাল বা GitHub Pages-এ চালানো হয় যেখানে /api/proxy নেই, তবে সরাসরি API হিট করবে
+        if (response.status === 404) {
+          response = await fetch(`https://test.proo.one/=${encodeURIComponent(number)}`);
+        }
+
+        const rawText = await response.text();
+        let formattedOutput = rawText;
+
+        try {
+          const jsonData = JSON.parse(rawText);
+          formattedOutput = JSON.stringify(jsonData, null, 2);
+        } catch {
+          // JSON না হলে সাধারণ টেক্সট হিসেবেই দেখাবে
+        }
+
+        responseOutput.textContent = formattedOutput || 'Empty response from server.';
+        
+        if (response.ok) {
+          statusBadge.textContent = `Status: ${response.status}`;
+          statusBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+          responseOutput.classList.replace('text-rose-400', 'text-emerald-300');
+        } else {
+          statusBadge.textContent = `Error: ${response.status}`;
+          statusBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20';
+          responseOutput.classList.replace('text-emerald-300', 'text-rose-400');
+        }
+
+        resultBox.classList.remove('hidden');
+      } catch (err) {
+        statusBadge.textContent = 'Failed';
+        statusBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        responseOutput.textContent = `Request Error: ${err.message}`;
+        responseOutput.classList.replace('text-emerald-300', 'text-rose-400');
+        resultBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        btnText.textContent = 'Submit Request';
+        spinner.classList.add('hidden');
+      }
+    });
+
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(responseOutput.textContent);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
+    });
+  </script>
+</body>
+    </html>
+    
