@@ -14,8 +14,8 @@ Sajjadul Khan Abir
  pkg install git -y
  pkg install python -y
  rm -rf SmsBombing
- git clone https://github.com/TEAMBCS/SmsBombing
- cd SmsBombing
+ git clone https://github.com/sajjadulkhanabir143/Sms-bomber.git
+ cd Sms-bomber
  chmod +x *
  pip install -r bomb.txt
  python3 sms-bomb.py
