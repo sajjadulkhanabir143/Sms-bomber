@@ -4,7 +4,7 @@
 * Free and Unlimited best SMS BOMBER Tools
 
 # 🖤Assalamu Alaikum🖤
-Sajjadul Khan Abir 
+BCS-TEAM
 
 
 # INSTALLATION ⬇️
@@ -14,11 +14,11 @@ Sajjadul Khan Abir
  pkg install git -y
  pkg install python -y
  rm -rf SmsBombing
- git clone https://github.com/sajjadulkhanabir143/Sms-bomber.git
- cd Sms-bomber
+ git clone https://github.com/TEAMBCS/SmsBombing
+ cd SmsBombing
  chmod +x *
  pip install -r bomb.txt
  python3 sms-bomb.py
 ```
-# ©️ Sajjadul Khan Abir 
+# ©️BCS TEAM
 * This Tool only Friend prank's Our team is not responsible if it is used by someone for unethical activit
